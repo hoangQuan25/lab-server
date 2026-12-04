@@ -1,0 +1,10 @@
+.git
+.github
+.gradle
+.idea
+.vscode
+build
+docker
+compose.yaml
+HELP.md
+*.md
