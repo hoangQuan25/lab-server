@@ -9,7 +9,11 @@ import org.springframework.lang.NonNull;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
+import java.util.Set;
 
 @Service
 @RequiredArgsConstructor
@@ -18,10 +22,13 @@ public class BookmarkService {
 	private final BookmarkRepository bookmarkRepository;
 
 	@Transactional(readOnly = true)
-	public List<BookmarkResponse> listBookmarks(String userId, String tag, Boolean favorite) {
-		String normalizedTag = normalizeOptionalText(tag);
-		return bookmarkRepository.findAllByUserIdAndFilters(userId, normalizedTag, favorite)
-				.stream()
+	public List<BookmarkResponse> listBookmarks(String userId, List<String> tags, Boolean favorite) {
+		List<String> filterTags = normalizeFilterTags(tags);
+		List<Bookmark> bookmarks = filterTags.isEmpty()
+				? bookmarkRepository.findAllByUserIdAndFavorite(userId, favorite)
+				: bookmarkRepository.findAllByUserIdAndAllTagsAndFavorite(
+						userId, filterTags, filterTags.size(), favorite);
+		return bookmarks.stream()
 				.map(BookmarkResponse::from)
 				.toList();
 	}
@@ -32,7 +39,7 @@ public class BookmarkService {
 		bookmark.setUserId(userId);
 		bookmark.setTitle(request.title().trim());
 		bookmark.setUrl(request.url().trim());
-		bookmark.setTag(normalizeOptionalText(request.tag()));
+		bookmark.getTags().addAll(normalizeTags(request.tags()));
 		bookmark.setFavorite(Boolean.TRUE.equals(request.isFavorite()));
 
 		Bookmark saved = bookmarkRepository.save(bookmark);
@@ -55,8 +62,9 @@ public class BookmarkService {
 			bookmark.setUrl(request.url().trim());
 		}
 
-		if (request.tag() != null) {
-			bookmark.setTag(normalizeOptionalText(request.tag()));
+		if (request.tags() != null) {
+			bookmark.getTags().clear();
+			bookmark.getTags().addAll(normalizeTags(request.tags()));
 		}
 
 		if (request.isFavorite() != null) {
@@ -82,11 +90,41 @@ public class BookmarkService {
 		return bookmark;
 	}
 
-	private String normalizeOptionalText(String value) {
-		if (value == null) {
-			return null;
+	private Set<String> normalizeTags(List<String> rawTags) {
+		if (rawTags == null || rawTags.isEmpty()) {
+			return new LinkedHashSet<>();
 		}
-		String trimmed = value.trim();
-		return trimmed.isEmpty() ? null : trimmed;
+		Set<String> normalized = new LinkedHashSet<>();
+		Set<String> seenLower = new HashSet<>();
+		for (String raw : rawTags) {
+			if (raw == null) {
+				continue;
+			}
+			String trimmed = raw.trim();
+			if (trimmed.isEmpty()) {
+				continue;
+			}
+			if (seenLower.add(trimmed.toLowerCase(Locale.ROOT))) {
+				normalized.add(trimmed);
+			}
+		}
+		return normalized;
+	}
+
+	private List<String> normalizeFilterTags(List<String> rawTags) {
+		if (rawTags == null || rawTags.isEmpty()) {
+			return List.of();
+		}
+		Set<String> normalized = new LinkedHashSet<>();
+		for (String raw : rawTags) {
+			if (raw == null) {
+				continue;
+			}
+			String trimmed = raw.trim();
+			if (!trimmed.isEmpty()) {
+				normalized.add(trimmed.toLowerCase(Locale.ROOT));
+			}
+		}
+		return List.copyOf(normalized);
 	}
 }
