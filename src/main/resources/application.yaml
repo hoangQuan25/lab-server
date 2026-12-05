@@ -58,3 +58,8 @@ app:
     exposed-headers: Location
     allow-credentials: false
     max-age: 3600
+  logging:
+    enabled: ${APP_LOGGING_ENABLED:true}
+    include-health: ${APP_LOGGING_INCLUDE_HEALTH:false}
+    pretty-print: ${APP_LOGGING_PRETTY_PRINT:true}
+    max-payload-length: ${APP_LOGGING_MAX_PAYLOAD_LENGTH:4096}

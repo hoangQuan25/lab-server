@@ -15,3 +15,5 @@ spring:
 app:
   cors:
     allowed-origins: https://dev.mybookmark.com,http://localhost:3000
+  logging:
+    pretty-print: false

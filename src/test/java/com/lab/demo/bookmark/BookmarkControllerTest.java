@@ -1,17 +1,22 @@
 package com.lab.demo.bookmark;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.Map;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
@@ -30,6 +35,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
+@ExtendWith(OutputCaptureExtension.class)
 class BookmarkControllerTest {
 
 	@Autowired
@@ -220,5 +226,56 @@ class BookmarkControllerTest {
 						.header("Origin", "https://evil.example.com")
 						.header("Access-Control-Request-Method", "POST"))
 				.andExpect(status().isForbidden());
+	}
+
+	@Test
+	@SuppressWarnings("null")
+	void apiRequestsEmitStructuredJsonLogsWithMaskedSecretsAndSkipHealth(CapturedOutput output) throws Exception {
+		mockMvc.perform(get("/actuator/health"))
+				.andExpect(status().isOk());
+
+		assertThat(output.getOut()).doesNotContain("\"/actuator/health\"");
+
+		mockMvc.perform(post("/api/v1/bookmarks")
+						.with(jwt().jwt(builder -> builder.subject("logged-user-sub")))
+						.contentType(MediaType.APPLICATION_JSON)
+						.content(objectMapper.writeValueAsString(Map.of(
+								"title", "Logged Bookmark",
+								"url", "https://example.com/logged",
+								"tag", "logs",
+								"isFavorite", true
+						))))
+				.andExpect(status().isCreated());
+
+		String createdLogLine = output.getOut().lines()
+				.filter(line -> line.contains("\"type\":\"api_access\"")
+						&& line.contains("\"status\":201")
+						&& line.contains("Logged Bookmark"))
+				.reduce((first, second) -> second)
+				.orElseThrow();
+
+		JsonNode createdLog = objectMapper.readTree(createdLogLine);
+		assertThat(createdLog.get("method").asText()).isEqualTo("POST");
+		assertThat(createdLog.get("path").asText()).isEqualTo("/api/v1/bookmarks");
+		assertThat(createdLog.get("status").asInt()).isEqualTo(201);
+		assertThat(createdLog.get("userId").asText()).isEqualTo("logged-user-sub");
+		assertThat(createdLog.get("requestBody").get("title").asText()).isEqualTo("Logged Bookmark");
+		assertThat(createdLog.get("responseBody").get("id").asLong()).isPositive();
+
+		mockMvc.perform(get("/api/v1/bookmarks")
+						.header("Authorization", "Bearer secret-jwt-token-value"))
+				.andExpect(status().isUnauthorized());
+
+		String unauthorizedLogLine = output.getOut().lines()
+				.filter(line -> line.contains("\"type\":\"api_access\"")
+						&& line.contains("\"method\":\"GET\"")
+						&& line.contains("\"status\":401"))
+				.reduce((first, second) -> second)
+				.orElseThrow();
+
+		JsonNode unauthorizedLog = objectMapper.readTree(unauthorizedLogLine);
+		assertThat(unauthorizedLog.get("requestHeaders").get("Authorization").asText()).isEqualTo("Bearer ***");
+		assertThat(unauthorizedLogLine).doesNotContain("secret-jwt-token-value");
+		assertThat(unauthorizedLog.get("responseBody").get("error").asText()).isEqualTo("Unauthorized");
 	}
 }
