@@ -74,31 +74,43 @@ public class ApiLoggingFilter extends OncePerRequestFilter implements Ordered {
 			@NonNull HttpServletResponse response,
 			@NonNull FilterChain filterChain
 	) throws ServletException, IOException {
-		ContentCachingRequestWrapper requestWrapper = request instanceof ContentCachingRequestWrapper wrapper
-				? wrapper
-				: new ContentCachingRequestWrapper(request, properties.getMaxPayloadLength());
-		ContentCachingResponseWrapper responseWrapper = response instanceof ContentCachingResponseWrapper wrapper
-				? wrapper
-				: new ContentCachingResponseWrapper(response);
+		boolean includePayload = properties.isIncludePayload();
+		ContentCachingRequestWrapper requestWrapper = includePayload
+				? (request instanceof ContentCachingRequestWrapper wrapper
+						? wrapper
+						: new ContentCachingRequestWrapper(request, properties.getMaxPayloadLength()))
+				: null;
+		ContentCachingResponseWrapper responseWrapper = includePayload
+				? (response instanceof ContentCachingResponseWrapper wrapper
+						? wrapper
+						: new ContentCachingResponseWrapper(response))
+				: null;
+
+		HttpServletRequest targetRequest = requestWrapper != null ? requestWrapper : request;
+		HttpServletResponse targetResponse = responseWrapper != null ? responseWrapper : response;
 
 		long startNanos = System.nanoTime();
 		try {
-			filterChain.doFilter(requestWrapper, responseWrapper);
+			filterChain.doFilter(targetRequest, targetResponse);
 		} finally {
 			long durationMs = (System.nanoTime() - startNanos) / 1_000_000L;
 			try {
-				logApiExchange(requestWrapper, responseWrapper, durationMs);
+				logApiExchange(targetRequest, targetResponse, requestWrapper, responseWrapper, durationMs);
 			} catch (Exception ex) {
 				FALLBACK_LOGGER.warn("Failed to emit API access log", ex);
 			} finally {
-				responseWrapper.copyBodyToResponse();
+				if (responseWrapper != null) {
+					responseWrapper.copyBodyToResponse();
+				}
 			}
 		}
 	}
 
 	private void logApiExchange(
-			ContentCachingRequestWrapper request,
-			ContentCachingResponseWrapper response,
+			HttpServletRequest request,
+			HttpServletResponse response,
+			ContentCachingRequestWrapper requestWrapper,
+			ContentCachingResponseWrapper responseWrapper,
 			long durationMs
 	) throws JsonProcessingException {
 		Map<String, Object> entry = new LinkedHashMap<>();
@@ -111,9 +123,14 @@ public class ApiLoggingFilter extends OncePerRequestFilter implements Ordered {
 		entry.put("durationMs", durationMs);
 		entry.put("userId", request.getAttribute(USER_ID_ATTRIBUTE));
 		entry.put("clientIp", request.getRemoteAddr());
-		entry.put("requestHeaders", extractSanitizedHeaders(request));
-		entry.put("requestBody", extractBody(request.getContentAsByteArray(), request.getCharacterEncoding()));
-		entry.put("responseBody", extractBody(response.getContentAsByteArray(), response.getCharacterEncoding()));
+
+		if (properties.isIncludeHeaders()) {
+			entry.put("requestHeaders", extractSanitizedHeaders(request));
+		}
+		if (properties.isIncludePayload() && requestWrapper != null && responseWrapper != null) {
+			entry.put("requestBody", extractBody(requestWrapper.getContentAsByteArray(), requestWrapper.getCharacterEncoding()));
+			entry.put("responseBody", extractBody(responseWrapper.getContentAsByteArray(), responseWrapper.getCharacterEncoding()));
+		}
 
 		String json = properties.isPrettyPrint()
 				? prettyWriter.writeValueAsString(entry)

@@ -326,8 +326,8 @@ class BookmarkControllerTest {
 
 		String createdLogLine = output.getOut().lines()
 				.filter(line -> line.contains("\"type\":\"api_access\"")
-						&& line.contains("\"status\":201")
-						&& line.contains("Logged Bookmark"))
+						&& line.contains("\"method\":\"POST\"")
+						&& line.contains("\"status\":201"))
 				.reduce((first, second) -> second)
 				.orElseThrow();
 
@@ -336,8 +336,11 @@ class BookmarkControllerTest {
 		assertThat(createdLog.get("path").asText()).isEqualTo("/api/v1/bookmarks");
 		assertThat(createdLog.get("status").asInt()).isEqualTo(201);
 		assertThat(createdLog.get("userId").asText()).isEqualTo("logged-user-sub");
-		assertThat(createdLog.get("requestBody").get("title").asText()).isEqualTo("Logged Bookmark");
-		assertThat(createdLog.get("responseBody").get("id").asLong()).isPositive();
+		assertThat(createdLog.has("requestHeaders")).isFalse();
+		assertThat(createdLog.has("requestBody")).isFalse();
+		assertThat(createdLog.has("responseBody")).isFalse();
+		assertThat(createdLogLine).doesNotContain("Logged Bookmark");
+		assertThat(createdLogLine).doesNotContain("https://example.com/logged");
 
 		mockMvc.perform(get("/api/v1/bookmarks")
 						.header("Authorization", "Bearer secret-jwt-token-value"))
@@ -351,8 +354,9 @@ class BookmarkControllerTest {
 				.orElseThrow();
 
 		JsonNode unauthorizedLog = objectMapper.readTree(unauthorizedLogLine);
-		assertThat(unauthorizedLog.get("requestHeaders").get("Authorization").asText()).isEqualTo("Bearer ***");
+		assertThat(unauthorizedLog.get("status").asInt()).isEqualTo(401);
+		assertThat(unauthorizedLog.has("requestHeaders")).isFalse();
+		assertThat(unauthorizedLog.has("responseBody")).isFalse();
 		assertThat(unauthorizedLogLine).doesNotContain("secret-jwt-token-value");
-		assertThat(unauthorizedLog.get("responseBody").get("error").asText()).isEqualTo("Unauthorized");
 	}
 }

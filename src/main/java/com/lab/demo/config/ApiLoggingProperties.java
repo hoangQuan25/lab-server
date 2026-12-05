@@ -11,6 +11,8 @@ public class ApiLoggingProperties {
 
 	private boolean enabled = true;
 	private boolean includeHealth = false;
+	private boolean includeHeaders = false;
+	private boolean includePayload = false;
 	private boolean prettyPrint = false;
 	private int maxPayloadLength = 4096;
 }
