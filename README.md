@@ -45,7 +45,7 @@ Tất cả các endpoint dưới `/api/v1/**` yêu cầu header `Authorization: 
 | Method | Endpoint | Auth | Mô tả |
 | :--- | :--- | :--- | :--- |
 | `GET` | `/actuator/health` | Public | Health check cho ALB / container |
-| `GET` | `/api/v1/bookmarks` | JWT | Lấy danh sách bookmark của user (hỗ trợ `?tag=&favorite=`) |
+| `GET` | `/api/v1/bookmarks` | JWT | Lấy danh sách bookmark của user (hỗ trợ `?tags=...&favorite=`) |
 | `POST` | `/api/v1/bookmarks` | JWT | Tạo mới bookmark (`201 Created` + header `Location`) |
 | `PUT` | `/api/v1/bookmarks/{id}` | JWT | Cập nhật bookmark thuộc user (`200 OK`) |
 | `DELETE` | `/api/v1/bookmarks/{id}` | JWT | Xóa bookmark thuộc user (`204 No Content`) |

@@ -20,3 +20,5 @@ spring:
 app:
   cors:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://mybookmark.com,https://www.mybookmark.com}
+  logging:
+    pretty-print: ${APP_LOGGING_PRETTY_PRINT:false}

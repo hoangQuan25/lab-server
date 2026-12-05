@@ -49,7 +49,7 @@ class SecretsManagerConfigTest {
 				"jdbc:mysql://my-bookmark-dev-mysql.xxxxxxxxxxxx.ap-northeast-1.rds.amazonaws.com:3306/mybookmark?useUnicode=true&characterEncoding=utf8&serverTimezone=UTC"
 		);
 		assertThat(environment.getProperty("db.username")).isEqualTo("admin");
-		assertThat(environment.getProperty("db.password")).isEqualTo("MatKhauSieuKhoCuaNgai123!");
+		assertThat(environment.getProperty("db.password")).isEqualTo("test-db-password");
 		verify(client).getSecretValue(GetSecretValueRequest.builder()
 				.secretId("my-bookmark/dev/db-credentials")
 				.build());

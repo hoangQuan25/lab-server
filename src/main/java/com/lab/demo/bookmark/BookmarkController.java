@@ -34,11 +34,11 @@ public class BookmarkController {
 	@GetMapping
 	public ResponseEntity<List<BookmarkResponse>> listBookmarks(
 			@AuthenticationPrincipal Jwt jwt,
-			@RequestParam(required = false) String tag,
+			@RequestParam(required = false) List<String> tags,
 			@RequestParam(required = false) Boolean favorite
 	) {
 		String userId = extractUserId(jwt);
-		return ResponseEntity.ok(bookmarkService.listBookmarks(userId, tag, favorite));
+		return ResponseEntity.ok(bookmarkService.listBookmarks(userId, tags, favorite));
 	}
 
 	@PostMapping

@@ -1,11 +1,15 @@
 package com.lab.demo.bookmark;
 
+import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
+import jakarta.persistence.JoinColumn;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
@@ -14,6 +18,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.time.Instant;
+import java.util.LinkedHashSet;
+import java.util.Set;
 
 @Entity
 @Table(
@@ -40,8 +46,14 @@ public class Bookmark {
 	@Column(name = "url", nullable = false, length = 2048)
 	private String url;
 
-	@Column(name = "tag", length = 50)
-	private String tag;
+	@ElementCollection(fetch = FetchType.EAGER)
+	@CollectionTable(
+			name = "bookmark_tags",
+			joinColumns = @JoinColumn(name = "bookmark_id"),
+			indexes = @Index(name = "idx_bookmark_tags_tag", columnList = "tag")
+	)
+	@Column(name = "tag", nullable = false, length = 50)
+	private Set<String> tags = new LinkedHashSet<>();
 
 	@Column(name = "is_favorite", nullable = false)
 	private boolean favorite = false;
