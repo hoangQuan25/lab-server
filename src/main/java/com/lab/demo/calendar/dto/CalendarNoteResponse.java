@@ -14,6 +14,7 @@ public record CalendarNoteResponse(
 		LocalDate endDate,
 		CalendarCategory category,
 		String color,
+		boolean isCountdown,
 		Instant createdAt,
 		Instant updatedAt
 ) {
@@ -26,6 +27,7 @@ public record CalendarNoteResponse(
 				note.getEndDate(),
 				note.getCategory(),
 				note.getColor(),
+				note.isCountdown(),
 				note.getCreatedAt(),
 				note.getUpdatedAt()
 		);

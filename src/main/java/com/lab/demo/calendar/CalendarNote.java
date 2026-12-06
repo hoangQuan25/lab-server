@@ -56,6 +56,9 @@ public class CalendarNote {
 	@Column(name = "color", length = 20)
 	private String color;
 
+	@Column(name = "is_countdown", nullable = false)
+	private boolean countdown = false;
+
 	@Column(name = "created_at", nullable = false, updatable = false)
 	private Instant createdAt;
 

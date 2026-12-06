@@ -1,6 +1,7 @@
 package com.lab.demo.calendar;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -25,4 +26,18 @@ public interface CalendarNoteRepository extends JpaRepository<CalendarNote, Long
 			@Param("rangeStart") LocalDate rangeStart,
 			@Param("rangeEnd") LocalDate rangeEnd
 	);
+
+	List<CalendarNote> findByUserIdAndCountdownTrueOrderByStartDateAscIdAsc(String userId);
+
+	long countByUserIdAndCountdownTrueAndStartDateGreaterThanEqual(String userId, LocalDate today);
+
+	@Modifying
+	@Query("""
+			UPDATE CalendarNote n
+			SET n.countdown = false
+			WHERE n.userId = :userId
+			  AND n.countdown = true
+			  AND n.startDate < :today
+			""")
+	int clearExpiredCountdowns(@Param("userId") String userId, @Param("today") LocalDate today);
 }
