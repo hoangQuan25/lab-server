@@ -1,5 +1,6 @@
 package com.lab.demo.exception;
 
+import jakarta.validation.ConstraintViolationException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -9,6 +10,7 @@ import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -21,13 +23,13 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-	@ExceptionHandler(BookmarkNotFoundException.class)
-	public ResponseEntity<ApiErrorResponse> handleNotFound(BookmarkNotFoundException ex) {
+	@ExceptionHandler(CalendarNoteNotFoundException.class)
+	public ResponseEntity<ApiErrorResponse> handleNotFound(CalendarNoteNotFoundException ex) {
 		return ResponseEntity.status(HttpStatus.NOT_FOUND)
 				.body(ApiErrorResponse.of(
 						HttpStatus.NOT_FOUND.value(),
 						HttpStatus.NOT_FOUND.getReasonPhrase(),
-						"Bookmark not found"
+						"Calendar note not found"
 				));
 	}
 
@@ -86,6 +88,16 @@ public class GlobalExceptionHandler {
 				));
 	}
 
+	@ExceptionHandler(ConstraintViolationException.class)
+	public ResponseEntity<ApiErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
+		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+				.body(ApiErrorResponse.of(
+						HttpStatus.BAD_REQUEST.value(),
+						HttpStatus.BAD_REQUEST.getReasonPhrase(),
+						ex.getMessage()
+				));
+	}
+
 	@ExceptionHandler(IllegalArgumentException.class)
 	public ResponseEntity<ApiErrorResponse> handleIllegalArgument(IllegalArgumentException ex) {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
@@ -96,13 +108,28 @@ public class GlobalExceptionHandler {
 				));
 	}
 
-	@ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
+	@ExceptionHandler({
+			HttpMessageNotReadableException.class,
+			MethodArgumentTypeMismatchException.class,
+			MissingServletRequestParameterException.class
+	})
 	public ResponseEntity<ApiErrorResponse> handleMalformedRequest(Exception ex) {
 		return ResponseEntity.status(HttpStatus.BAD_REQUEST)
 				.body(ApiErrorResponse.of(
 						HttpStatus.BAD_REQUEST.value(),
 						HttpStatus.BAD_REQUEST.getReasonPhrase(),
 						"Invalid request format or parameter"
+				));
+	}
+
+	@ExceptionHandler(ExternalServiceException.class)
+	public ResponseEntity<ApiErrorResponse> handleExternalService(ExternalServiceException ex) {
+		log.warn("Upstream external service failure: {}", ex.getMessage());
+		return ResponseEntity.status(HttpStatus.BAD_GATEWAY)
+				.body(ApiErrorResponse.of(
+						HttpStatus.BAD_GATEWAY.value(),
+						HttpStatus.BAD_GATEWAY.getReasonPhrase(),
+						ex.getMessage()
 				));
 	}
 

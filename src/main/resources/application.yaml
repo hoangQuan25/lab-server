@@ -67,3 +67,67 @@ app:
     include-payload: ${APP_LOGGING_INCLUDE_PAYLOAD:false}
     pretty-print: ${APP_LOGGING_PRETTY_PRINT:true}
     max-payload-length: ${APP_LOGGING_MAX_PAYLOAD_LENGTH:4096}
+  weather:
+    default-lat: ${APP_WEATHER_DEFAULT_LAT:35.68}
+    default-lon: ${APP_WEATHER_DEFAULT_LON:139.77}
+    default-location-name: ${APP_WEATHER_DEFAULT_LOCATION_NAME:Tokyo}
+    cache-ttl-minutes: ${APP_WEATHER_CACHE_TTL_MINUTES:45}
+    forecast-base-url: ${APP_WEATHER_FORECAST_BASE_URL:https://api.open-meteo.com}
+    reverse-geocode-base-url: ${APP_WEATHER_GEOCODE_BASE_URL:https://api.bigdatacloud.net}
+    connect-timeout-ms: ${APP_WEATHER_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${APP_WEATHER_READ_TIMEOUT_MS:5000}
+  news:
+    cache-ttl-minutes: ${APP_NEWS_CACHE_TTL_MINUTES:20}
+    pool-size-per-topic: ${APP_NEWS_POOL_SIZE:50}
+    connect-timeout-ms: ${APP_NEWS_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${APP_NEWS_READ_TIMEOUT_MS:5000}
+    user-agent: ${APP_NEWS_USER_AGENT:Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36}
+    topics:
+      vn:
+        label: Tin Việt Nam
+        feeds:
+          - name: VnExpress
+            url: https://vnexpress.net/rss/tin-moi-nhat.rss
+          - name: 24h.com.vn
+            url: https://cdn.24h.com.vn/upload/rss/tintuctrongngay.rss
+      finance:
+        label: Tài chính
+        feeds:
+          - name: VnExpress Kinh doanh
+            url: https://vnexpress.net/rss/kinh-doanh.rss
+          - name: 24h Tài chính
+            url: https://cdn.24h.com.vn/upload/rss/taichinhbatdongsan.rss
+      sports:
+        label: Thể thao
+        feeds:
+          - name: Thể Thao 247
+            url: https://thethao247.vn/trang-chu.rss
+          - name: Thể Thao 247 Bóng đá
+            url: https://thethao247.vn/bong-da.rss
+          - name: VnExpress Thể thao
+            url: https://vnexpress.net/rss/the-thao.rss
+      ai:
+        label: AI
+        feeds:
+          - name: TechCrunch AI
+            url: https://techcrunch.com/category/artificial-intelligence/feed/
+          - name: The Verge AI
+            url: https://www.theverge.com/rss/ai-artificial-intelligence/index.xml
+      security:
+        label: Hack & Bảo mật
+        feeds:
+          - name: The Hacker News
+            url: https://feeds.feedburner.com/TheHackersNews
+          - name: BleepingComputer
+            url: https://www.bleepingcomputer.com/feed/
+          - name: Krebs on Security
+            url: https://krebsonsecurity.com/feed/
+      game:
+        label: Game
+        feeds:
+          - name: PC Gamer
+            url: https://www.pcgamer.com/rss/
+          - name: Rock Paper Shotgun
+            url: https://www.rockpapershotgun.com/feed
+          - name: GameSpot
+            url: https://www.gamespot.com/feeds/game-news/
