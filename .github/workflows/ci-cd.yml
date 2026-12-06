@@ -136,6 +136,7 @@ jobs:
             --services "${ECS_SERVICE}"
 
       - name: Create and push release tag
+        id: release_tag
         if: github.ref == 'refs/heads/master'
         run: |
           git fetch --tags --force
@@ -168,4 +169,15 @@ jobs:
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git tag -a "${NEXT_TAG}" -m "Release ${NEXT_TAG}"
           git push origin "${NEXT_TAG}"
+          echo "tag=${NEXT_TAG}" >> "$GITHUB_OUTPUT"
           echo "Created and pushed tag: ${NEXT_TAG}"
+
+      - name: Create GitHub Release
+        if: github.ref == 'refs/heads/master' && steps.release_tag.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG_NAME: ${{ steps.release_tag.outputs.tag }}
+        run: |
+          gh release create "${TAG_NAME}" \
+            --title "${TAG_NAME}" \
+            --generate-notes
