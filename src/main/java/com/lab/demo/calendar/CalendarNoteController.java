@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 import java.net.URI;
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -71,6 +72,35 @@ public class CalendarNoteController {
 	) {
 		String userId = AuthenticatedUserResolver.extractUserId(jwt);
 		calendarNoteService.deleteNote(userId, id);
+		return ResponseEntity.noContent().build();
+	}
+
+	@GetMapping("/countdowns")
+	public ResponseEntity<List<CalendarNoteResponse>> listCountdowns(
+			@AuthenticationPrincipal Jwt jwt,
+			@RequestParam(required = false) LocalDate today
+	) {
+		String userId = AuthenticatedUserResolver.extractUserId(jwt);
+		return ResponseEntity.ok(calendarNoteService.listCountdowns(userId, today));
+	}
+
+	@PostMapping("/{id}/countdown")
+	public ResponseEntity<CalendarNoteResponse> addCountdown(
+			@AuthenticationPrincipal Jwt jwt,
+			@PathVariable Long id,
+			@RequestParam(required = false) LocalDate today
+	) {
+		String userId = AuthenticatedUserResolver.extractUserId(jwt);
+		return ResponseEntity.ok(calendarNoteService.addCountdown(userId, id, today));
+	}
+
+	@DeleteMapping("/{id}/countdown")
+	public ResponseEntity<Void> removeCountdown(
+			@AuthenticationPrincipal Jwt jwt,
+			@PathVariable Long id
+	) {
+		String userId = AuthenticatedUserResolver.extractUserId(jwt);
+		calendarNoteService.removeCountdown(userId, id);
 		return ResponseEntity.noContent().build();
 	}
 }

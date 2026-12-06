@@ -131,3 +131,14 @@ app:
             url: https://www.rockpapershotgun.com/feed
           - name: GameSpot
             url: https://www.gamespot.com/feeds/game-news/
+  currency:
+    base-url: ${APP_CURRENCY_BASE_URL:https://open.er-api.com}
+    cache-ttl-minutes: ${APP_CURRENCY_CACHE_TTL_MINUTES:30}
+    connect-timeout-ms: ${APP_CURRENCY_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${APP_CURRENCY_READ_TIMEOUT_MS:5000}
+  transit:
+    base-url: ${APP_TRANSIT_BASE_URL:https://api.odpt.org}
+    api-key: ${ODPT_API_KEY:}
+    cache-ttl-minutes: ${APP_TRANSIT_CACHE_TTL_MINUTES:3}
+    connect-timeout-ms: ${APP_TRANSIT_CONNECT_TIMEOUT_MS:3000}
+    read-timeout-ms: ${APP_TRANSIT_READ_TIMEOUT_MS:5000}

@@ -1,7 +1,9 @@
 package com.lab.demo.config;
 
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.lab.demo.currency.CurrencyProperties;
 import com.lab.demo.news.NewsProperties;
+import com.lab.demo.transit.TransitProperties;
 import com.lab.demo.weather.WeatherProperties;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.cache.CacheManager;
@@ -20,14 +22,21 @@ import java.util.Objects;
  */
 @Configuration
 @EnableCaching
-@EnableConfigurationProperties({WeatherProperties.class, NewsProperties.class})
+@EnableConfigurationProperties({WeatherProperties.class, NewsProperties.class, CurrencyProperties.class, TransitProperties.class})
 public class CacheConfig {
 
 	public static final String WEATHER_CACHE = "weather";
 	public static final String NEWS_FEEDS_CACHE = "news-feeds";
+	public static final String CURRENCY_CACHE = "currency-rates";
+	public static final String TRANSIT_CACHE = "tokyo-transit";
 
 	@Bean
-	public CacheManager cacheManager(WeatherProperties weatherProperties, NewsProperties newsProperties) {
+	public CacheManager cacheManager(
+			WeatherProperties weatherProperties,
+			NewsProperties newsProperties,
+			CurrencyProperties currencyProperties,
+			TransitProperties transitProperties
+	) {
 		CaffeineCache weatherCache = new CaffeineCache(
 				WEATHER_CACHE,
 				Objects.requireNonNull(
@@ -46,9 +55,27 @@ public class CacheConfig {
 								.build()
 				)
 		);
+		CaffeineCache currencyCache = new CaffeineCache(
+				CURRENCY_CACHE,
+				Objects.requireNonNull(
+						Caffeine.newBuilder()
+								.maximumSize(50)
+								.expireAfterWrite(Duration.ofMinutes(Math.max(1, currencyProperties.getCacheTtlMinutes())))
+								.build()
+				)
+		);
+		CaffeineCache transitCache = new CaffeineCache(
+				TRANSIT_CACHE,
+				Objects.requireNonNull(
+						Caffeine.newBuilder()
+								.maximumSize(10)
+								.expireAfterWrite(Duration.ofMinutes(Math.max(1, transitProperties.getCacheTtlMinutes())))
+								.build()
+				)
+		);
 
 		SimpleCacheManager manager = new SimpleCacheManager();
-		manager.setCaches(Objects.requireNonNull(List.of(weatherCache, newsCache)));
+		manager.setCaches(Objects.requireNonNull(List.of(weatherCache, newsCache, currencyCache, transitCache)));
 		return manager;
 	}
 }

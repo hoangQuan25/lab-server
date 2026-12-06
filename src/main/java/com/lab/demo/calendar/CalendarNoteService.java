@@ -21,6 +21,7 @@ import java.util.Objects;
 public class CalendarNoteService {
 
 	public static final int MAX_NOTES_PER_DAY = 4;
+	public static final int MAX_COUNTDOWNS = 3;
 	private static final int MIN_YEAR = 1900;
 	private static final int MAX_YEAR = 2100;
 
@@ -122,6 +123,52 @@ public class CalendarNoteService {
 		CalendarNote note = findOwnedNote(userId, id);
 		if (note != null) {
 			calendarNoteRepository.delete(note);
+		}
+	}
+
+	@Transactional
+	public List<CalendarNoteResponse> listCountdowns(String userId, LocalDate today) {
+		LocalDate effectiveToday = today != null ? today : LocalDate.now();
+		calendarNoteRepository.clearExpiredCountdowns(userId, effectiveToday);
+		return calendarNoteRepository.findByUserIdAndCountdownTrueOrderByStartDateAscIdAsc(userId)
+				.stream()
+				.map(CalendarNoteResponse::from)
+				.toList();
+	}
+
+	@Transactional
+	public CalendarNoteResponse addCountdown(String userId, Long id, LocalDate today) {
+		LocalDate effectiveToday = today != null ? today : LocalDate.now();
+		CalendarNote note = findOwnedNote(userId, id);
+		calendarNoteRepository.clearExpiredCountdowns(userId, effectiveToday);
+
+		if (note.getStartDate().isBefore(effectiveToday)) {
+			throw new IllegalArgumentException("Sự kiện này đã qua, không thể thêm bộ đếm ngược.");
+		}
+		if (note.isCountdown()) {
+			return CalendarNoteResponse.from(note);
+		}
+
+		long activeCount = calendarNoteRepository.countByUserIdAndCountdownTrueAndStartDateGreaterThanEqual(
+				userId,
+				effectiveToday
+		);
+		if (activeCount >= MAX_COUNTDOWNS) {
+			throw new IllegalArgumentException(
+					"Đã đạt tối đa " + MAX_COUNTDOWNS + " bộ đếm ngược. Hãy xóa bớt trước khi thêm mới."
+			);
+		}
+
+		note.setCountdown(true);
+		return CalendarNoteResponse.from(calendarNoteRepository.save(note));
+	}
+
+	@Transactional
+	public void removeCountdown(String userId, Long id) {
+		CalendarNote note = findOwnedNote(userId, id);
+		if (note.isCountdown()) {
+			note.setCountdown(false);
+			calendarNoteRepository.save(note);
 		}
 	}
 

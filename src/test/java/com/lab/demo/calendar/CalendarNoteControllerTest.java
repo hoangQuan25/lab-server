@@ -218,4 +218,66 @@ class CalendarNoteControllerTest {
 				.andExpect(status().isBadRequest())
 				.andExpect(jsonPath("$.status", is(400)));
 	}
+
+	@Test
+	void enforcesMaximumThreeCountdownsAndAutoCleansExpired() throws Exception {
+		String userId = "user-countdown";
+		long[] ids = new long[4];
+		for (int i = 0; i < 4; i++) {
+			String res = mockMvc.perform(post("/api/v1/calendar/notes")
+							.with(jwt().jwt(b -> b.subject(userId)))
+							.contentType(MediaType.APPLICATION_JSON)
+							.content(objectMapper.writeValueAsString(Map.of(
+									"title", "Event " + (i + 1),
+									"startDate", "2027-02-1" + (i + 1),
+									"category", "IMPORTANT"
+							))))
+					.andExpect(status().isCreated())
+					.andReturn().getResponse().getContentAsString();
+			ids[i] = objectMapper.readTree(res).get("id").asLong();
+		}
+
+		// Add 3 countdowns
+		for (int i = 0; i < 3; i++) {
+			mockMvc.perform(post("/api/v1/calendar/notes/" + ids[i] + "/countdown")
+							.param("today", "2027-02-01")
+							.with(jwt().jwt(b -> b.subject(userId))))
+					.andExpect(status().isOk())
+					.andExpect(jsonPath("$.isCountdown", is(true)));
+		}
+
+		// 4th countdown must fail with 400
+		mockMvc.perform(post("/api/v1/calendar/notes/" + ids[3] + "/countdown")
+						.param("today", "2027-02-01")
+						.with(jwt().jwt(b -> b.subject(userId))))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.status", is(400)));
+
+		// Another user cannot touch userId's note countdown (404)
+		mockMvc.perform(post("/api/v1/calendar/notes/" + ids[0] + "/countdown")
+						.param("today", "2027-02-01")
+						.with(jwt().jwt(b -> b.subject("other-user"))))
+				.andExpect(status().isNotFound());
+
+		// When today advances past Event 1 (2027-02-11) to 2027-02-12, Event 1 is auto-cleared
+		mockMvc.perform(get("/api/v1/calendar/notes/countdowns")
+						.param("today", "2027-02-12")
+						.with(jwt().jwt(b -> b.subject(userId))))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(2)))
+				.andExpect(jsonPath("$[0].title", is("Event 2")))
+				.andExpect(jsonPath("$[1].title", is("Event 3")));
+
+		// Remove one countdown
+		mockMvc.perform(delete("/api/v1/calendar/notes/" + ids[1] + "/countdown")
+						.with(jwt().jwt(b -> b.subject(userId))))
+				.andExpect(status().isNoContent());
+
+		mockMvc.perform(get("/api/v1/calendar/notes/countdowns")
+						.param("today", "2027-02-12")
+						.with(jwt().jwt(b -> b.subject(userId))))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$", hasSize(1)))
+				.andExpect(jsonPath("$[0].title", is("Event 3")));
+	}
 }
