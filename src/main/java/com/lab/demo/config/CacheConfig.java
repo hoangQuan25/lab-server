@@ -29,6 +29,9 @@ public class CacheConfig {
 	public static final String NEWS_FEEDS_CACHE = "news-feeds";
 	public static final String CURRENCY_CACHE = "currency-rates";
 	public static final String TRANSIT_CACHE = "tokyo-transit";
+	public static final String TRANSIT_METADATA_CACHE = "tokyo-transit-metadata";
+	public static final String TRANSIT_FARE_CACHE = "tokyo-transit-fare";
+	public static final String TRANSIT_TIMETABLE_CACHE = "tokyo-transit-timetable";
 
 	@Bean
 	public CacheManager cacheManager(
@@ -73,9 +76,44 @@ public class CacheConfig {
 								.build()
 				)
 		);
+		CaffeineCache transitMetadataCache = new CaffeineCache(
+				TRANSIT_METADATA_CACHE,
+				Objects.requireNonNull(
+						Caffeine.newBuilder()
+								.maximumSize(5)
+								.expireAfterWrite(Duration.ofHours(6))
+								.build()
+				)
+		);
+		CaffeineCache transitFareCache = new CaffeineCache(
+				TRANSIT_FARE_CACHE,
+				Objects.requireNonNull(
+						Caffeine.newBuilder()
+								.maximumSize(1000)
+								.expireAfterWrite(Duration.ofHours(24))
+								.build()
+				)
+		);
+		CaffeineCache transitTimetableCache = new CaffeineCache(
+				TRANSIT_TIMETABLE_CACHE,
+				Objects.requireNonNull(
+						Caffeine.newBuilder()
+								.maximumSize(300)
+								.expireAfterWrite(Duration.ofMinutes(30))
+								.build()
+				)
+		);
 
 		SimpleCacheManager manager = new SimpleCacheManager();
-		manager.setCaches(Objects.requireNonNull(List.of(weatherCache, newsCache, currencyCache, transitCache)));
+		manager.setCaches(Objects.requireNonNull(List.of(
+				weatherCache,
+				newsCache,
+				currencyCache,
+				transitCache,
+				transitMetadataCache,
+				transitFareCache,
+				transitTimetableCache
+		)));
 		return manager;
 	}
 }
